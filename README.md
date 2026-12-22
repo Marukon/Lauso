@@ -6,7 +6,7 @@
 
 **ColorOS Launcher 长按菜单标语模块（[TheKingBucket001/Lauso](https://github.com/TheKingBucket001/Lauso) 分支版本）**
 
-[![Release](https://img.shields.io/github/v/release/Marukon/Lauso?display_name=tag&label=release&color=brightgreen)](https://github.com/Marukon/Lauso/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Xposed-Modules-Repo/io.github.marukon.lauso?display_name=tag&label=release&color=brightgreen)](https://github.com/Xposed-Modules-Repo/io.github.marukon.lauso/releases/latest)
 [![CI](https://github.com/Marukon/Lauso/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Marukon/Lauso/actions/workflows/android.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](https://github.com/Marukon/Lauso/blob/main/LICENSE)
 [![Upstream](https://img.shields.io/badge/upstream-TheKingBucket001%2FLauso-6e7781.svg)](https://github.com/TheKingBucket001/Lauso)
@@ -19,6 +19,8 @@
 > [!NOTE]
 > **分支版本说明**：本项目是原仓库 [TheKingBucket001/Lauso](https://github.com/TheKingBucket001/Lauso) 的独立分支版本（Fork）。由于原仓库目前仍基于 ColorOS 16 环境维护，本分支在保留原有兼容能力的基础上独立适配新版系统桌面（`17.6.5+`）并持续演进。
 >
+> - **源代码仓库**：[Marukon/Lauso](https://github.com/Marukon/Lauso)（源码开发、Issue 反馈与 CI 构建）。
+> - **发布仓库（LSPosed Repo）**：[Xposed-Modules-Repo/io.github.marukon.lauso](https://github.com/Xposed-Modules-Repo/io.github.marukon.lauso)（正式签名 APK 发布与下载）。
 > - 本分支应用包名已更改为 `io.github.marukon.lauso`（原仓库包名为 `dev.bucket.launcherslogan`），与原版相互独立。
 > - 配置存储沿用原有键名，从原版切换至本分支时可直接保留已配置的标语规则与偏好设置。
 > - 请勿在 LSPosed 中同时对 `com.android.launcher` 启用原版与本分支模块，以免重复 Hook 冲突。
@@ -52,7 +54,7 @@ LauSo 让应用专属文字自然融入系统桌面的长按菜单：既能保�
 
 ## 安装与启用
 
-1. 从本分支的 [Releases](https://github.com/Marukon/Lauso/releases) 或 GitHub Actions 构建产物下载并安装 LauSo（包名 `io.github.marukon.lauso`）。
+1. 从 LSPosed 发布仓库 [Xposed-Modules-Repo/io.github.marukon.lauso Releases](https://github.com/Xposed-Modules-Repo/io.github.marukon.lauso/releases) 下载并安装 LauSo（包名 `io.github.marukon.lauso`）。
 2. 如设备此前安装过原版 `dev.bucket.launcherslogan`，请先在 LSPosed 中停用或卸载原版，避免冲突。
 3. 在 LSPosed 中启用本模块，作用域选择“系统桌面” `com.android.launcher`。
 4. 重启系统桌面（或重启设备）后打开 LauSo，完成 Root 授权检查。

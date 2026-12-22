@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan;
+package io.github.marukon.lauso;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -14,10 +14,10 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import static dev.bucket.launcherslogan.VerificationContract.EXTRA_ACCEPTED;
-import static dev.bucket.launcherslogan.VerificationContract.METHOD_BEGIN;
-import static dev.bucket.launcherslogan.VerificationContract.METHOD_CONFIRM;
-import static dev.bucket.launcherslogan.VerificationContract.uri;
+import static io.github.marukon.lauso.VerificationContract.EXTRA_ACCEPTED;
+import static io.github.marukon.lauso.VerificationContract.METHOD_BEGIN;
+import static io.github.marukon.lauso.VerificationContract.METHOD_CONFIRM;
+import static io.github.marukon.lauso.VerificationContract.uri;
 
 /**
  * Coordinates a short-lived, caller-verified handshake between the management app and Launcher.

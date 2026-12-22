@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace 'dev.bucket.launcherslogan.hook'
+    namespace 'io.github.marukon.lauso.hook'
     compileSdk 37
     enableKotlin = false
     androidResources.enable = false

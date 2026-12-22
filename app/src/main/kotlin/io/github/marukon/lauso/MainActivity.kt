@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan
+package io.github.marukon.lauso
 
 import android.content.Intent
 import android.net.Uri
@@ -121,9 +121,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val LAUSO_REPOSITORY_URL = "https://github.com/TheKingBucket001/Lauso"
-private const val LAUSO_RELEASE_URL = "https://github.com/TheKingBucket001/Lauso/releases/latest"
-private const val LAUSO_LICENSE_URL = "https://github.com/TheKingBucket001/Lauso/blob/main/LICENSE"
+private const val LAUSO_REPOSITORY_URL = "https://github.com/Marukon/Lauso"
+private const val LAUSO_RELEASE_URL = "https://github.com/Marukon/Lauso/releases/latest"
+private const val LAUSO_LICENSE_URL = "https://github.com/Marukon/Lauso/blob/main/LICENSE"
 private val PageEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val DetailPageAnimation = tween<IntOffset>(durationMillis = 260, easing = PageEasing)
 private val ListRefreshTexts = listOf("下拉刷新", "松手刷新", "正在刷新", "刷新完成")
@@ -927,14 +927,14 @@ private fun AboutScreen(activity: MainActivity, onBack: () -> Unit) {
                 AboutInfoDivider()
                 InfoRow("模块 ID", "LauSo")
                 AboutInfoDivider()
-                InfoRow("维护者", "Bucket")
+                InfoRow("维护者", "Marukon（Fork 自 Bucket）")
             }
             AboutSectionTitle("项目")
             Card(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(color = AppPalette.Surface),
             ) {
-                AboutActionRow("查看源代码", "GitHub · TheKingBucket001/Lauso", "GitHub") {
+                AboutActionRow("查看源代码", "GitHub · Marukon/Lauso", "GitHub") {
                     openExternalUrl(activity, LAUSO_REPOSITORY_URL)
                 }
                 AboutInfoDivider()

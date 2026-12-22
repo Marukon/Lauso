@@ -15,8 +15,8 @@ if (!platform) throw new Error(`Android platform ${compileSdk} is required for h
 const androidJar = join(sdk, 'platforms', platform, 'android.jar');
 const work = mkdtempSync(join(tmpdir(), 'lauso-root-host-'));
 const classes = join(work, 'classes');
-const javaDir = join(root, 'app/src/main/java/dev/bucket/launcherslogan');
-const sharedDir = join(root, 'shared/src/main/java/dev/bucket/launcherslogan');
+const javaDir = join(root, 'app/src/main/java/io/github/marukon/lauso');
+const sharedDir = join(root, 'shared/src/main/java/io/github/marukon/lauso');
 try {
     const sources = ['RuleStore.java', 'SloganRule.java',
         'MenuMaterialSettings.java', 'MenuContentSettings.java'].map(name => join(sharedDir, name));
@@ -27,7 +27,7 @@ try {
     execFileSync('javac', ['-encoding', 'UTF-8', '-cp', [classes, androidJar].join(delimiter),
         '-d', classes, join(root, 'scripts/host-tests/RootProcessHostAudit.java')], { stdio: 'inherit' });
     for (const test of ['RootCleanupAudit', 'RootProcessHostAudit']) {
-        execFileSync('java', ['-cp', [classes, androidJar].join(delimiter), `dev.bucket.launcherslogan.${test}`],
+        execFileSync('java', ['-cp', [classes, androidJar].join(delimiter), `io.github.marukon.lauso.${test}`],
             { stdio: 'inherit', timeout: 30_000 });
     }
 } finally {

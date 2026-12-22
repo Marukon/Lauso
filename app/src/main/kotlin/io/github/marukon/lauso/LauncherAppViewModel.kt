@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan
+package io.github.marukon.lauso
 
 import android.app.Application
 import android.content.Context

@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan;
+package io.github.marukon.lauso;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -17,7 +17,7 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import dev.bucket.launcherslogan.hook.LauncherSloganModule;
+import io.github.marukon.lauso.hook.LauncherSloganModule;
 
 /** Tests isolated View trees and read-only Root commands; does not change user settings. */
 public final class ModuleAudit {
@@ -154,7 +154,7 @@ public final class ModuleAudit {
         Context context = (Context) thread.getMethod("getSystemContext").invoke(activityThread);
         FrameLayout root = new FrameLayout(context);
         FrameLayout slogan = row(context);
-        slogan.setTag("dev.bucket.launcherslogan.row");
+        slogan.setTag("io.github.marukon.lauso.row");
         FrameLayout first = row(context);
         FrameLayout structural = new FrameLayout(context);
         FrameLayout last = row(context);

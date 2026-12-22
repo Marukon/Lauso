@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan;
+package io.github.marukon.lauso;
 
 /** Applies the storage's UTF-16 length limit without splitting a surrogate pair. */
 public final class TextInputLimit {

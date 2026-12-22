@@ -2,9 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <permission
-        android:name="dev.bucket.launcherslogan.permission.VERIFY_LAUNCHER"
+        android:name="io.github.marukon.lauso.permission.VERIFY_LAUNCHER"
         android:protectionLevel="signature" />
-    <uses-permission android:name="dev.bucket.launcherslogan.permission.VERIFY_LAUNCHER" />
+    <uses-permission android:name="io.github.marukon.lauso.permission.VERIFY_LAUNCHER" />
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
@@ -38,7 +38,7 @@
         </activity>
         <provider
             android:name=".ModuleStatusProvider"
-            android:authorities="dev.bucket.launcherslogan.status"
+            android:authorities="io.github.marukon.lauso.status"
             android:exported="true"
             android:grantUriPermissions="false" />
         <provider
@@ -50,7 +50,7 @@
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"
                 tools:node="remove" />
             <meta-data
-                android:name="dev.bucket.launcherslogan.PlatformEmojiInitializer"
+                android:name="io.github.marukon.lauso.PlatformEmojiInitializer"
                 android:value="androidx.startup" />
         </provider>
     </application>

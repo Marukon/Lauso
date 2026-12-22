@@ -2,7 +2,7 @@
 
 <img src="assets/icon.svg" width="96" alt="LauSo 应用图标" />
 
-# LauSo（Marukon 分支版）
+# LauSo（ColorOS 17分支版）
 
 **ColorOS Launcher 长按菜单标语模块（[TheKingBucket001/Lauso](https://github.com/TheKingBucket001/Lauso) 分支版本）**
 

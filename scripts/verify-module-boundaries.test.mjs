@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { readZip, verifyModuleBoundaries } from './verify-module-boundaries.mjs';
 
-const ENTRY = 'dev/bucket/launcherslogan/hook/LauncherSloganModule';
-const SHARED = 'dev/bucket/launcherslogan/VerificationContract';
+const ENTRY = 'io/github/marukon/lauso/hook/LauncherSloganModule';
+const SHARED = 'io/github/marukon/lauso/VerificationContract';
 const API = 'io/github/libxposed/api/XposedModule';
 
 // Small binary fixtures exercise the same archive, constant-pool and DEX paths
@@ -190,9 +190,9 @@ test('rejects UI binaries in hook dependencies under an opaque component name', 
 test('rejects module UI references from compiled hook bytecode', context => {
     const f = fixture(context);
     f.hookEntries.find(([name]) => name === 'classes.jar')[1] = zip([[`${ENTRY}.class`,
-        classFile(ENTRY, [SHARED, 'dev/bucket/launcherslogan/MainActivity'])]]);
+        classFile(ENTRY, [SHARED, 'io/github/marukon/lauso/MainActivity'])]]);
     f.rewriteHook();
-    assert.throws(f.verify, /hook bytecode references app\/UI class dev\/bucket\/launcherslogan\/MainActivity/);
+    assert.throws(f.verify, /hook bytecode references app\/UI class io\/github\/marukon\/lauso\/MainActivity/);
 });
 
 test('allows framework resources needed to inspect the external Launcher', context => {

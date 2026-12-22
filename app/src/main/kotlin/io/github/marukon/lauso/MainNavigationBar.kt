@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan
+package io.github.marukon.lauso
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState

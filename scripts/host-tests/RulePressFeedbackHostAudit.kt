@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan
+package io.github.marukon.lauso
 
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction

@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan;
+package io.github.marukon.lauso;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;

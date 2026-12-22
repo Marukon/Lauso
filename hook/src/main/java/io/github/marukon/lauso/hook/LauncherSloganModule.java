@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan.hook;
+package io.github.marukon.lauso.hook;
 
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
@@ -49,11 +49,11 @@ import java.util.Collections;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import dev.bucket.launcherslogan.MenuContentSettings;
-import dev.bucket.launcherslogan.MenuMaterialSettings;
-import dev.bucket.launcherslogan.RuleStore;
-import dev.bucket.launcherslogan.SloganRule;
-import dev.bucket.launcherslogan.VerificationContract;
+import io.github.marukon.lauso.MenuContentSettings;
+import io.github.marukon.lauso.MenuMaterialSettings;
+import io.github.marukon.lauso.RuleStore;
+import io.github.marukon.lauso.SloganRule;
+import io.github.marukon.lauso.VerificationContract;
 
 import io.github.libxposed.api.XposedModule;
 import io.github.libxposed.api.XposedInterface.HookHandle;
@@ -64,7 +64,7 @@ public final class LauncherSloganModule extends XposedModule {
     static final String LAUNCHER_PACKAGE = VerificationContract.LAUNCHER_PACKAGE;
     private static final String POPUP_CLASS =
             "com.android.launcher3.popup.OplusPopupContainerWithArrow";
-    static final String ROW_TAG = "dev.bucket.launcherslogan.row";
+    static final String ROW_TAG = "io.github.marukon.lauso.row";
     // The normal-menu row is laid out once before opening. Retain each native row's original
     // margin so the slogan may absorb its preceding divider reserve without moving the panel.
     private static final WeakHashMap<View, Integer> NORMAL_NATIVE_TOP_MARGINS =

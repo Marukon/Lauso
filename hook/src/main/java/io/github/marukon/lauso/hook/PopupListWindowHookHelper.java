@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan.hook;
+package io.github.marukon.lauso.hook;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -29,9 +29,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
-import dev.bucket.launcherslogan.MenuMaterialSettings;
-import dev.bucket.launcherslogan.RuleStore;
-import dev.bucket.launcherslogan.SloganRule;
+import io.github.marukon.lauso.MenuMaterialSettings;
+import io.github.marukon.lauso.RuleStore;
+import io.github.marukon.lauso.SloganRule;
 
 /**
  * Adapts LauSo long-press popup hooks to ColorOS 17.6.5+ launchers built on

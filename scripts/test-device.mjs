@@ -12,9 +12,9 @@ const platformDir = readdirSync(join(sdk, 'platforms')).find(name => name === `a
 if (!platformDir) throw new Error(`Install Android platform ${platform} first.`);
 const androidJar = join(sdk, 'platforms', platformDir, 'android.jar');
 const d8 = join(sdk, 'build-tools/35.0.0/lib/d8.jar');
-const source = join(root, 'app/src/main/java/dev/bucket/launcherslogan');
-const shared = join(root, 'shared/src/main/java/dev/bucket/launcherslogan');
-const hook = join(root, 'hook/src/main/java/dev/bucket/launcherslogan/hook');
+const source = join(root, 'app/src/main/java/io/github/marukon/lauso');
+const shared = join(root, 'shared/src/main/java/io/github/marukon/lauso');
+const hook = join(root, 'hook/src/main/java/io/github/marukon/lauso/hook');
 const tests = join(root, 'scripts/device-tests');
 const work = mkdtempSync(join(tmpdir(), 'lauso-code-audit-'));
 const deviceJar = `/data/local/tmp/lauso-code-audit-${process.pid}.jar`;
@@ -38,7 +38,7 @@ try {
         '--lib', androidJar, '--output', dex, testClasses, api]);
     run('adb', ['push', dex, deviceJar]);
     uploaded = true;
-    run('adb', ['shell', `su -c 'CLASSPATH=${deviceJar} app_process /system/bin dev.bucket.launcherslogan.ModuleAudit'`]);
+    run('adb', ['shell', `su -c 'CLASSPATH=${deviceJar} app_process /system/bin io.github.marukon.lauso.ModuleAudit'`]);
 } finally {
     try {
         if (uploaded) run('adb', ['shell', 'rm', deviceJar]);

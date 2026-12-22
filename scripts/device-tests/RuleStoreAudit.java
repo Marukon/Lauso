@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan;
+package io.github.marukon.lauso;
 
 import android.util.Base64;
 import java.nio.charset.StandardCharsets;

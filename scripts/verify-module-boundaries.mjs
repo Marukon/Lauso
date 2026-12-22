@@ -4,9 +4,9 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 
-const ENTRY = 'dev.bucket.launcherslogan.hook.LauncherSloganModule';
-const HOOK_PREFIX = 'dev/bucket/launcherslogan/hook/';
-const OWN_PREFIX = 'dev/bucket/launcherslogan/';
+const ENTRY = 'io.github.marukon.lauso.hook.LauncherSloganModule';
+const HOOK_PREFIX = 'io/github/marukon/lauso/hook/';
+const OWN_PREFIX = 'io/github/marukon/lauso/';
 const API_PREFIX = 'io/github/libxposed/api/';
 const UI_PREFIXES = ['androidx/activity/', 'androidx/compose/', 'androidx/appcompat/',
     'androidx/fragment/', 'miuix/', 'top/yukonga/miuix/'];

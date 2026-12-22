@@ -106,13 +106,13 @@ try {
     const args = ['-cp', [compiler, stdlib, reflect, coroutines, annotations].join(delimiter),
         'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect', '-jvm-target', '17',
         '-classpath', [...new Set(compile.map(item => item.file)), android].join(delimiter), '-d', classes,
-        join(root, 'app/src/main/kotlin/dev/bucket/launcherslogan/RulePressIndication.kt'),
+        join(root, 'app/src/main/kotlin/io/github/marukon/lauso/RulePressIndication.kt'),
         join(root, 'scripts/host-tests/RulePressFeedbackHostAudit.kt')];
     writeFileSync(argsFile, args.map(quote).join('\n'), 'utf8');
     execFileSync(java, [`@${argsFile}`], { stdio: 'inherit', timeout: 60_000 });
     const runArgs = join(work, 'run.args');
     writeFileSync(runArgs, ['-cp', [classes, ...new Set(runtime.map(item => item.file)), android].join(delimiter),
-        'dev.bucket.launcherslogan.RulePressFeedbackHostAuditKt'].map(quote).join('\n'), 'utf8');
+        'io.github.marukon.lauso.RulePressFeedbackHostAuditKt'].map(quote).join('\n'), 'utf8');
     execFileSync(java, [`@${runArgs}`], { stdio: 'inherit', timeout: 30_000 });
 } finally {
     rmSync(work, { recursive: true, force: true });

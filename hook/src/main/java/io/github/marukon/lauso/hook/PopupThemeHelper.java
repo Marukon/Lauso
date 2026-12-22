@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan.hook;
+package io.github.marukon.lauso.hook;
 
 import android.content.Context;
 import android.content.res.ColorStateList;

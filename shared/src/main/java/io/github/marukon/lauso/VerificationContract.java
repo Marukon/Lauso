@@ -1,4 +1,4 @@
-package dev.bucket.launcherslogan;
+package io.github.marukon.lauso;
 
 import android.content.Context;
 import android.net.Uri;
@@ -6,13 +6,13 @@ import android.os.Bundle;
 
 /** Wire contract and acknowledgement client shared by the app and injected Launcher. */
 public final class VerificationContract {
-    public static final String AUTHORITY = "dev.bucket.launcherslogan.status";
+    public static final String AUTHORITY = "io.github.marukon.lauso.status";
     public static final String LAUNCHER_PACKAGE = "com.android.launcher";
     public static final String ACTION_VERIFY_LAUNCHER =
-            "dev.bucket.launcherslogan.action.VERIFY_LAUNCHER";
+            "io.github.marukon.lauso.action.VERIFY_LAUNCHER";
     public static final String EXTRA_REQUEST_ID = "request_id";
     public static final String PERMISSION_VERIFY_LAUNCHER =
-            "dev.bucket.launcherslogan.permission.VERIFY_LAUNCHER";
+            "io.github.marukon.lauso.permission.VERIFY_LAUNCHER";
     public static final String METHOD_BEGIN = "begin_launcher_verification";
     public static final String METHOD_CONFIRM = "confirm_launcher_verification";
     public static final String EXTRA_ACCEPTED = "accepted";

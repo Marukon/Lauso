@@ -53,11 +53,11 @@ def prepareXposedR8Library = tasks.register('prepareXposedR8Library') {
 }
 
 android {
-    namespace 'dev.bucket.launcherslogan'
+    namespace 'io.github.marukon.lauso'
     compileSdk 37
 
     defaultConfig {
-        applicationId 'dev.bucket.launcherslogan'
+        applicationId 'io.github.marukon.lauso'
         minSdk 26
         targetSdk 36
         versionCode 11

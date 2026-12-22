@@ -109,7 +109,7 @@ jobs:
           printf '%s\n' "$certs"
           certificate=$(printf '%s\n' "$certs" | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' | tr '[:upper:]' '[:lower:]')
           test "$certificate" = 'ff14ab0eb57ec01d1c5092f4326d45b23cc363053b6e210e3382236a58c224e7'
-          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='dev.bucket.launcherslogan'"
+          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='io.github.marukon.lauso'"
           "$build_tools/aapt" dump badging "$apk" | grep -F "versionName='${GITHUB_REF_NAME#v}'"
           version_code=$(sed -nE 's/^ *versionCode ([0-9]+).*$/\1/p' app/build.gradle)
           test -n "$version_code"

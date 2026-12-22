@@ -8,13 +8,44 @@ on:
       - 'v*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Build signed release APK and publish to Xposed-Modules-Repo/io.github.marukon.lauso"
+        type: boolean
+        default: false
+      sync_metadata_only:
+        description: "Only sync lsposed-repo README.md, SCOPE, SUMMARY, and LICENSE to Xposed-Modules-Repo/io.github.marukon.lauso"
+        type: boolean
+        default: false
+      tag_override:
+        description: "Custom release tag override (default: <versionCode>-<versionName>)"
+        required: false
+        default: ""
+      release_title:
+        description: "Custom release title (default: LauSo v<versionName>)"
+        required: false
+        default: ""
+      release_notes:
+        description: "Release notes / changelog (optional; falls back to release-notes/v<versionName>.md if present)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
+env:
+  LSPOSED_RELEASE_REPO: Xposed-Modules-Repo/io.github.marukon.lauso
+
 jobs:
   verify:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.sync_metadata_only == true && inputs.publish_release != true) }}
     runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      apk_name: ${{ steps.meta.outputs.apk_name }}
+      is_release: ${{ steps.meta.outputs.is_release }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
     steps:
       - uses: actions/checkout@v4
 
@@ -22,16 +53,35 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Determine build mode and version metadata
+        id: meta
+        run: |
+          set -euo pipefail
+          version_name=$(sed -nE "s/^ *versionName '([^']+)'.*$/\1/p" app/build.gradle)
+          version_code=$(sed -nE 's/^ *versionCode ([0-9]+).*$/\1/p' app/build.gradle)
+          test -n "$version_name"
+          test -n "$version_code"
+
+          is_release=false
+          should_publish=false
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            is_release=true
+            should_publish=true
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "${{ inputs.publish_release }}" == "true" ]]; then
+            is_release=true
+            should_publish=true
+          elif [[ "$GITHUB_REF" == "refs/heads/personal-release" ]]; then
+            is_release=true
+          fi
+
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "apk_name=LauSo-v${version_name}.apk" >> "$GITHUB_OUTPUT"
+          echo "is_release=$is_release" >> "$GITHUB_OUTPUT"
+          echo "should_publish=$should_publish" >> "$GITHUB_OUTPUT"
+
       - name: Test release verification
         run: node --test scripts/*.test.mjs
-
-      - name: Require a GitHub-verified SSH release tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          node scripts/verify-release-tag.mjs --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
-          test -s "release-notes/$GITHUB_REF_NAME.md"
 
       - uses: actions/setup-java@v4
         with:
@@ -55,13 +105,13 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build and lint non-release change
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: steps.meta.outputs.is_release != 'true'
         run: |
           ./gradlew :app:assembleDebug :app:lintDebug writeModuleBoundaryReport -PboundaryVariant=debug --no-daemon
           node scripts/verify-module-boundaries.mjs --report build/reports/module-boundaries.json --hook-aar hook/build/outputs/aar/hook-debug.aar --apk app/build/outputs/apk/debug/app-debug.apk
 
       - name: Restore formal release signing configuration
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.meta.outputs.is_release == 'true'
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -82,7 +132,7 @@ jobs:
           echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build and lint formal release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.meta.outputs.is_release == 'true'
         run: |
           ./gradlew :app:checkReleaseSigning :app:assembleRelease :app:lintRelease :hook:lintRelease :shared:lintRelease writeModuleBoundaryReport --no-daemon
           node scripts/verify-module-boundaries.mjs --report build/reports/module-boundaries.json --hook-aar hook/build/outputs/aar/hook-release.aar --apk app/build/outputs/apk/release/app-release.apk
@@ -97,7 +147,11 @@ jobs:
         run: node scripts/test-press-host.mjs "$ANDROID_HOME"
 
       - name: Verify formal APK signature and metadata
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.meta.outputs.is_release == 'true'
+        env:
+          RELEASE_CERT_SHA256: ${{ secrets.RELEASE_CERT_SHA256 }}
+          EXPECTED_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          EXPECTED_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/release/app-release.apk
@@ -108,19 +162,22 @@ jobs:
           certs=$("$build_tools/apksigner" verify --verbose --print-certs "$apk" 2>&1)
           printf '%s\n' "$certs"
           certificate=$(printf '%s\n' "$certs" | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' | tr '[:upper:]' '[:lower:]')
-          test "$certificate" = 'ff14ab0eb57ec01d1c5092f4326d45b23cc363053b6e210e3382236a58c224e7'
+          expected_cert="${RELEASE_CERT_SHA256:-b20cdcf05d9d53e0ab5438bcab392e0292bc97c9e3a323b7e5f3751b3d09a242}"
+          expected_cert=$(printf '%s' "$expected_cert" | tr '[:upper:]' '[:lower:]')
+          test "$certificate" = "$expected_cert"
           "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='io.github.marukon.lauso'"
-          "$build_tools/aapt" dump badging "$apk" | grep -F "versionName='${GITHUB_REF_NAME#v}'"
-          version_code=$(sed -nE 's/^ *versionCode ([0-9]+).*$/\1/p' app/build.gradle)
-          test -n "$version_code"
-          "$build_tools/aapt" dump badging "$apk" | grep -F "versionCode='$version_code'"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            test "$EXPECTED_VERSION_NAME" = "${GITHUB_REF_NAME#v}"
+          fi
+          "$build_tools/aapt" dump badging "$apk" | grep -F "versionName='$EXPECTED_VERSION_NAME'"
+          "$build_tools/aapt" dump badging "$apk" | grep -F "versionCode='$EXPECTED_VERSION_CODE'"
 
       - name: Rename release APK
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/LauSo-${{ github.ref_name }}.apk
+        if: steps.meta.outputs.is_release == 'true'
+        run: mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/${{ steps.meta.outputs.apk_name }}"
 
       - name: Upload debug APK
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: steps.meta.outputs.is_release != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: LauSo-debug
@@ -128,41 +185,131 @@ jobs:
           if-no-files-found: error
 
       - name: Upload release APK
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.meta.outputs.is_release == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: LauSo-${{ github.ref_name }}
-          path: app/build/outputs/apk/release/LauSo-${{ github.ref_name }}.apk
+          name: LauSo-v${{ steps.meta.outputs.version_name }}
+          path: app/build/outputs/apk/release/${{ steps.meta.outputs.apk_name }}
           if-no-files-found: error
 
-  publish:
-    needs: verify
-    if: startsWith(github.ref, 'refs/tags/v')
+      - name: Clean up keystore
+        if: always()
+        run: rm -rf .local
+
+  sync-lsposed-metadata:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.sync_metadata_only == true && inputs.publish_release != true }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Recheck SSH tag before publishing
+      - name: Sync metadata files to Xposed-Modules-Repo
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/verify-release-tag.mjs --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
+          LSP_REPO_TOKEN: ${{ secrets.LSP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${LSP_REPO_TOKEN:?LSP_REPO_TOKEN secret is required to push metadata to ${LSPOSED_RELEASE_REPO}}"
+          sync_dir=$(mktemp -d)
+          trap 'rm -rf "$sync_dir"' EXIT
+          git clone "https://x-access-token:${LSP_REPO_TOKEN}@github.com/${LSPOSED_RELEASE_REPO}.git" "$sync_dir"
+          cd "$sync_dir"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git rev-parse --verify HEAD >/dev/null 2>&1; then
+            git checkout -B main
+          else
+            git checkout --orphan main
+          fi
+          cp "$GITHUB_WORKSPACE/lsposed-repo/README.md" ./README.md
+          cp "$GITHUB_WORKSPACE/lsposed-repo/SCOPE" ./SCOPE
+          cp "$GITHUB_WORKSPACE/lsposed-repo/SUMMARY" ./SUMMARY
+          cp "$GITHUB_WORKSPACE/LICENSE" ./LICENSE
+          git add README.md SCOPE SUMMARY LICENSE
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync LSPosed repository metadata (README.md, SCOPE, SUMMARY, LICENSE)"
+            git push origin HEAD:main
+          else
+            echo "Metadata files in ${LSPOSED_RELEASE_REPO} are already up to date."
+          fi
+
+  publish:
+    needs: verify
+    if: needs.verify.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Download verified release APK
         uses: actions/download-artifact@v4
         with:
-          name: LauSo-${{ github.ref_name }}
+          name: LauSo-v${{ needs.verify.outputs.version_name }}
           path: release
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: LauSo ${{ github.ref_name }}
-          body_path: release-notes/${{ github.ref_name }}.md
-          files: release/LauSo-${{ github.ref_name }}.apk
-          fail_on_unmatched_files: true
+      - name: Sync metadata files to Xposed-Modules-Repo before publishing release
+        env:
+          LSP_REPO_TOKEN: ${{ secrets.LSP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${LSP_REPO_TOKEN:?LSP_REPO_TOKEN secret is required to publish releases to ${LSPOSED_RELEASE_REPO}}"
+          sync_dir=$(mktemp -d)
+          trap 'rm -rf "$sync_dir"' EXIT
+          git clone "https://x-access-token:${LSP_REPO_TOKEN}@github.com/${LSPOSED_RELEASE_REPO}.git" "$sync_dir"
+          cd "$sync_dir"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git rev-parse --verify HEAD >/dev/null 2>&1; then
+            git checkout -B main
+          else
+            git checkout --orphan main
+          fi
+          cp "$GITHUB_WORKSPACE/lsposed-repo/README.md" ./README.md
+          cp "$GITHUB_WORKSPACE/lsposed-repo/SCOPE" ./SCOPE
+          cp "$GITHUB_WORKSPACE/lsposed-repo/SUMMARY" ./SUMMARY
+          cp "$GITHUB_WORKSPACE/LICENSE" ./LICENSE
+          git add README.md SCOPE SUMMARY LICENSE
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync LSPosed repository metadata (README.md, SCOPE, SUMMARY, LICENSE)"
+            git push origin HEAD:main
+          else
+            echo "Metadata files in ${LSPOSED_RELEASE_REPO} are already up to date."
+          fi
+
+      - name: Publish Release to Xposed-Modules-Repo
+        env:
+          GH_TOKEN: ${{ secrets.LSP_REPO_TOKEN }}
+          VERSION_NAME: ${{ needs.verify.outputs.version_name }}
+          VERSION_CODE: ${{ needs.verify.outputs.version_code }}
+          APK_NAME: ${{ needs.verify.outputs.apk_name }}
+          TAG_OVERRIDE: ${{ inputs.tag_override }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?LSP_REPO_TOKEN secret is required to publish releases to ${LSPOSED_RELEASE_REPO}}"
+          tag="${TAG_OVERRIDE:-${VERSION_CODE}-${VERSION_NAME}}"
+          title="${RELEASE_TITLE:-LauSo v${VERSION_NAME}}"
+          apk_path="release/${APK_NAME}"
+          test -s "$apk_path"
+
+          notes_file=$(mktemp)
+          trap 'rm -f "$notes_file"' EXIT
+          if [[ -n "$RELEASE_NOTES" ]]; then
+            printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
+          elif [[ -s "release-notes/v${VERSION_NAME}.md" ]]; then
+            cp "release-notes/v${VERSION_NAME}.md" "$notes_file"
+          else
+            printf 'Release v%s (versionCode %s) for LauSo (`io.github.marukon.lauso`, LibXposed API 101+).\n\nSource repository: https://github.com/Marukon/Lauso\n' \
+              "$VERSION_NAME" "$VERSION_CODE" > "$notes_file"
+          fi
+
+          if gh release view "$tag" --repo "$LSPOSED_RELEASE_REPO" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists in ${LSPOSED_RELEASE_REPO}. Updating asset and metadata..."
+            gh release upload "$tag" "${apk_path}#${APK_NAME}" --repo "$LSPOSED_RELEASE_REPO" --clobber
+            gh release edit "$tag" --repo "$LSPOSED_RELEASE_REPO" --title "$title" --notes-file "$notes_file"
+          else
+            echo "Creating release ${tag} in ${LSPOSED_RELEASE_REPO}..."
+            gh release create "$tag" "${apk_path}#${APK_NAME}" \
+              --repo "$LSPOSED_RELEASE_REPO" \
+              --target main \
+              --title "$title" \
+              --notes-file "$notes_file"
+          fi

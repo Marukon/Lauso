@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val LAUSO_REPOSITORY_URL = "https://github.com/Marukon/Lauso"
-private const val LAUSO_RELEASE_URL = "https://github.com/Marukon/Lauso/releases/latest"
+private const val LAUSO_RELEASE_URL = "https://github.com/Xposed-Modules-Repo/io.github.marukon.lauso/releases/latest"
 private const val LAUSO_LICENSE_URL = "https://github.com/Marukon/Lauso/blob/main/LICENSE"
 private val PageEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val DetailPageAnimation = tween<IntOffset>(durationMillis = 260, easing = PageEasing)

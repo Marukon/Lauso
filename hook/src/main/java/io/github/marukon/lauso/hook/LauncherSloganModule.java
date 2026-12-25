@@ -390,42 +390,65 @@ public final class LauncherSloganModule extends XposedModule {
                 "AppShare",
                 "AppEdit",
         };
-        Class<?> activityClass;
         Class<?> itemInfoClass;
         try {
-            activityClass = Class.forName(
-                    "com.android.launcher3.BaseDraggingActivity", false, classLoader);
             itemInfoClass = Class.forName(
                     "com.android.launcher3.model.data.ItemInfo", false, classLoader);
         } catch (Throwable error) {
             log(Log.WARN, TAG, "More-functions constructor types unavailable", error);
             return;
         }
+        Class<?> activityClass = null;
+        try {
+            activityClass = Class.forName(
+                    "com.android.launcher3.BaseDraggingActivity", false, classLoader);
+        } catch (Throwable error) {
+            log(Log.DEBUG, TAG, "BaseDraggingActivity unavailable for direct flattening hooks", error);
+        }
+        boolean baseHookInstalled = installSystemShortcutFlatteningConstructorHooks(
+                classLoader, shortcutBase, itemInfoClass, directEntries);
         for (String entry : directEntries) {
             installMoreFlatteningConstructorHook(
-                    classLoader, shortcutBase, activityClass, itemInfoClass, entry);
+                    classLoader, shortcutBase, activityClass, itemInfoClass, entry, baseHookInstalled);
         }
-        installSystemShortcutFlatteningConstructorHooks(
-                classLoader, shortcutBase, itemInfoClass, directEntries);
     }
 
-    private void installSystemShortcutFlatteningConstructorHooks(
+    private boolean installSystemShortcutFlatteningConstructorHooks(
             ClassLoader classLoader,
             String shortcutBase,
             Class<?> itemInfoClass,
             String[] directEntries) {
+        Class<?> systemShortcutClass;
         try {
-            Class<?> systemShortcutClass = Class.forName(
+            systemShortcutClass = Class.forName(
                     "com.android.launcher3.popup.SystemShortcut", false, classLoader);
-            Constructor<?> fiveArg = systemShortcutClass.getDeclaredConstructor(
-                    int.class, int.class, Context.class, itemInfoClass, View.class);
-            Constructor<?> threeArg = systemShortcutClass.getDeclaredConstructor(
-                    Context.class, itemInfoClass, View.class);
-            hookMoreConstructorIfMatchingEntry(fiveArg, shortcutBase, directEntries);
-            hookMoreConstructorIfMatchingEntry(threeArg, shortcutBase, directEntries);
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Base SystemShortcut flattening hooks unavailable", error);
+            return false;
         }
+        boolean installed = false;
+        try {
+            Constructor<?> fiveArg = systemShortcutClass.getDeclaredConstructor(
+                    int.class, int.class, Context.class, itemInfoClass, View.class);
+            hookMoreConstructorIfMatchingEntry(fiveArg, shortcutBase, directEntries);
+            installed = true;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Base SystemShortcut 5-arg flattening hook unavailable", error);
+        }
+        try {
+            Constructor<?> threeArg = systemShortcutClass.getDeclaredConstructor(
+                    Context.class, itemInfoClass, View.class);
+            hookMoreConstructorIfMatchingEntry(threeArg, shortcutBase, directEntries);
+            installed = true;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Base SystemShortcut 3-arg flattening hook unavailable", error);
+        }
+        if (!installed) {
+            log(Log.WARN, TAG, "Base SystemShortcut flattening hooks unavailable");
+        }
+        return installed;
     }
 
     private void hookMoreConstructorIfMatchingEntry(
@@ -457,26 +480,79 @@ public final class LauncherSloganModule extends XposedModule {
             String shortcutBase,
             Class<?> activityClass,
             Class<?> itemInfoClass,
-            String entry) {
+            String entry,
+            boolean baseHookInstalled) {
         String className = shortcutBase + entry;
         try {
             Class<?> entryClass = Class.forName(className, false, classLoader);
-            Constructor<?> constructor = entryClass.getDeclaredConstructor(
-                    activityClass, itemInfoClass, View.class);
-            hook(constructor).intercept(chain -> {
-                Object result = chain.proceed();
-                Object shortcut = chain.getThisObject();
-                Context context = shortcutContext(shortcut);
-                if (context != null && MenuContentSettings.read(
-                        context, MenuContentSettings.DISABLE_LONG_PRESS_MENU)) {
-                    writeField(shortcut, "mMoreShortcut", true);
-                }
-                return result;
-            });
+            Constructor<?>[] constructors = findMoreFlatteningConstructors(
+                    entryClass, activityClass, itemInfoClass);
+            if (constructors.length == 0) {
+                log(baseHookInstalled ? Log.DEBUG : Log.WARN, TAG,
+                        baseHookInstalled
+                                ? "Using base SystemShortcut flattening hook for " + className
+                                : "More-functions flattening hook unavailable for " + className);
+                return;
+            }
+            for (Constructor<?> constructor : constructors) {
+                hookMoreConstructor(constructor);
+            }
         } catch (Throwable error) {
-            log(Log.WARN, TAG,
-                    "More-functions flattening hook unavailable for " + className, error);
+            log(baseHookInstalled ? Log.DEBUG : Log.WARN, TAG,
+                    baseHookInstalled
+                            ? "Using base SystemShortcut flattening hook for " + className
+                            : "More-functions flattening hook unavailable for " + className,
+                    error);
         }
+    }
+
+    private static Constructor<?>[] findMoreFlatteningConstructors(
+            Class<?> entryClass, Class<?> activityClass, Class<?> itemInfoClass) {
+        if (activityClass != null) {
+            try {
+                return new Constructor<?>[] {
+                        entryClass.getDeclaredConstructor(activityClass, itemInfoClass, View.class)
+                };
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        try {
+            return new Constructor<?>[] {
+                    entryClass.getDeclaredConstructor(Context.class, itemInfoClass, View.class)
+            };
+        } catch (NoSuchMethodException ignored) {
+        }
+        Constructor<?>[] declared = entryClass.getDeclaredConstructors();
+        int count = 0;
+        for (Constructor<?> constructor : declared) {
+            if (!constructor.isSynthetic()) {
+                count++;
+            }
+        }
+        if (count == 0) {
+            return new Constructor<?>[0];
+        }
+        Constructor<?>[] matched = new Constructor<?>[count];
+        int index = 0;
+        for (Constructor<?> constructor : declared) {
+            if (!constructor.isSynthetic()) {
+                matched[index++] = constructor;
+            }
+        }
+        return matched;
+    }
+
+    private void hookMoreConstructor(Constructor<?> constructor) {
+        hook(constructor).intercept(chain -> {
+            Object result = chain.proceed();
+            Object shortcut = chain.getThisObject();
+            Context context = shortcutContext(shortcut);
+            if (context != null && MenuContentSettings.read(
+                    context, MenuContentSettings.DISABLE_LONG_PRESS_MENU)) {
+                writeField(shortcut, "mMoreShortcut", true);
+            }
+            return result;
+        });
     }
 
     private void installDeepShortcutHooks(ClassLoader classLoader) {
